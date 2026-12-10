@@ -351,6 +351,9 @@ const DISTRITOS = [
   { clave:"D3", nombre:"Distrito 3 · Cuautla",    corto:"D3", patron:/dsb ?3|distrito ?3|cuautla/i },
   { clave:"CE", nombre:"Coordinación Estatal",    corto:"CE", patron:/coordinaci|estatal|nivel central/i },
 ];
+/* Encabezados de respaldo, en el orden de la hoja. Google omite el texto de
+   los encabezados de columnas numéricas o de fecha; en ese caso se usa este. */
+const ENCABEZADOS = ["No.", "Nombre del Taller o Capacitación", "Lugar del taller o Capacitación", "Municipio", "Prioridad", "Responsable", "Estado", "Fecha de inicio", "Fecha de finalización", "No. total de personas beneficiadas", "No. de mujeres (M)", "No. de hombres (H)", "verificar 1", "Verificador (Total=M+H)", "Cartas programaticas / Descriptivas", "Lista de Asistencia (escaneada)", "Otra documental soporte (minutas, notas, presentación ,etc)", "Acompañamiento a programas", "Salud Mental (Sí=1)", "Adicciones (SÍ=1)", "Salud sexual y reproductiva  (Sí=1)", "Mestruación Digna", "3X1:3 Mí Salud", "Violencia  (Sí=1)", "A salvo", "Métodos Anticonceptivos  (Sí=1)", "Administrativa  (Sí=1)", "Dengue  (Sí=1)", "vacunas  (Sí=1)", "activación fisica  (Sí=1)", "Donación de organos  (Sí=1)", "Alimentación Saludable (Si=1)", "Paludismo", "Espacios libres de humo de tabaco (Si=1)", "Enfermedades No Transmisibles", "Entorno intervenido", "Distrito", "Entorno Escolar No. Alumnos", "Entorno Escolar No de Docentes", "Entorno Escolar No. Madres y Padres", "Entorno Servidores Públicos", "Comunidad"];
 /* Corrección de nombres de tópicos tal como vienen en los encabezados */
 const NOMBRE_TOPICO = {
   "mestruacion digna":"Menstruación digna", "3x1:3 mi salud":"3 × Mi Salud", "vacunas":"Vacunas",
@@ -430,7 +433,13 @@ function distrito(v){
 }
 
 function procesar(tabla){
-  const H = tabla.cols.map(c => c.label || c.id || "");
+  let filas = tabla.rows;
+  let H = tabla.cols.map(c => String(c.label || "").trim());
+  // Si Google no reconoció la fila de encabezados, viene como primera fila de datos.
+  const r0 = (filas[0] && filas[0].c) || [];
+  const esCab = r0.some(c => c && typeof c.v === "string" && /nombre del taller|entorno intervenido|lugar del taller/i.test(c.v));
+  if(esCab){ H = H.map((h,i) => h || (r0[i] && typeof r0[i].v === "string" ? r0[i].v.trim() : "")); filas = filas.slice(1); }
+  H = H.map((h,i) => h || ENCABEZADOS[i] || "");
   const Hn = H.map(norm);
   const idx = re => Hn.findIndex(h => re.test(h));
   const C = {
@@ -448,7 +457,8 @@ function procesar(tabla){
   TOPICOS = topCols.map(t=>t.nombre); POBS = pobCols.map(p=>p.nombre);
 
   const out = [];
-  tabla.rows.forEach((r, n) => {
+  const desfase = 2;   // la fila 1 de la hoja son los encabezados
+  filas.forEach((r, n) => {
     const c = r.c || [];
     const g = i => i>=0 ? valor(c[i]) : null;
     const total = num(g(C.total)), muj = num(g(C.muj)), hom = num(g(C.hom));
@@ -457,7 +467,7 @@ function procesar(tabla){
     const ini = fecha(g(C.inicio)), fin = fecha(g(C.fin));
     const d = distrito(g(C.distrito));
     out.push({
-      fila: n + 2, no: texto(g(C.no)), nombre, lugar, municipio: texto(g(C.municipio)), prioridad: texto(g(C.prioridad)),
+      fila: n + desfase, no: texto(g(C.no)), nombre, lugar, municipio: texto(g(C.municipio)), prioridad: texto(g(C.prioridad)),
       responsable: texto(g(C.responsable)), estado: texto(g(C.estado)) || "Sin estado",
       inicio: ini, fin, mes: ini ? ini.getMonth() : null, anio: ini ? ini.getFullYear() : null,
       total, muj, hom,
