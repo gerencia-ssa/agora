@@ -20,3 +20,11 @@ Página estática publicada con GitHub Pages. No contiene datos personales, cont
 
 - No subir `Code.gs`, hojas de cálculo, rúbricas, oficios ni archivos con datos personales.
 - Cada cambio queda registrado en el historial (pestaña *Commits*); se puede regresar a una versión anterior.
+
+## Aplicativo: Capacitaciones impartidas por el SNSP 2026
+
+Carpeta `capacitaciones/` → publicado en `snsp.website/agora/capacitaciones/`.
+
+- Lee **en vivo** la pestaña *Programación Capacitaciones* de la hoja de captura (debe seguir compartida como «Cualquier persona con el enlace puede ver»). No guarda datos en el repositorio.
+- Para cambiar la hoja o la pestaña: abra `capacitaciones/index.html`, busque `CONFIGURACIÓN` y edite `FUENTE` (`id`, `hoja`, `gid`).
+- Las columnas se reconocen por su encabezado: los tópicos son las columnas entre «Acompañamiento a programas» y «Entorno intervenido»; la población objetivo, las columnas después de «Distrito». Si se agrega un tópico nuevo en ese rango, aparece solo en el tablero.

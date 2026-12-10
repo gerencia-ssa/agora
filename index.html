@@ -287,7 +287,7 @@ h1.agora-title{font-family:var(--f-display);font-weight:700;font-size:clamp(26px
 
 /* ---- PESTAÑA APLICATIVOS ----
    estado: "operacion" | "desarrollo" | "proximamente"
-   icono:  "oficio" | "agenda" | "pno" | "archivo" | "capacitacion" | "evaluacion" | "pacientes"
+   icono:  "oficio" | "agenda" | "pno" | "archivo" | "capacitacion" | "evaluacion" | "pacientes" | "tablero"
    acceso: (opcional) texto de acceso restringido, p. ej. "Disponible solo para el equipo del CCSB" */
 /* URL de implementación del aplicativo SIRCO «Registro de Oficios v4»
    (Apps Script › Implementar › Aplicación web). Pegue aquí la liga /exec. */
@@ -308,6 +308,9 @@ const APLICATIVOS = [
     etiquetas:["Pacientes","Seguimiento","Power Apps"], icono:"pacientes", estado:"operacion",
     acceso:"Disponible solo para el equipo del CCSB",
     url:"https://apps.powerapps.com/play/e/default-e134c40e-3d25-448d-9092-bbf4d5a0074f/a/820ee3b7-53d5-4182-aba5-e9c3504517a0?tenantId=e134c40e-3d25-448d-9092-bbf4d5a0074f&hint=141fe682-ffa7-48a9-b7b0-3446b8c7e514&sourcetime=1767628015346" },
+  { id:"capacitaciones-snsp", nombre:"Capacitaciones impartidas por el SNSP 2026", area:"Monitoreo y evaluación",
+    descripcion:"Tablero en vivo de talleres y capacitaciones: personas beneficiadas por sexo, tópico, entorno, población objetivo, distrito y municipio, con control de calidad de la captura.",
+    etiquetas:["Tópico × distrito","Entornos","Mujeres / Hombres","Soporte documental"], icono:"tablero", estado:"operacion", url:"https://snsp.website/agora/capacitaciones/" },
 ];
 
 /* ---- PESTAÑA ESTRATEGIAS PARALELAS ----
@@ -344,6 +347,7 @@ const DESTACADOS = [
 ];
 
 const AVISOS = [
+  { fecha:"2026-12-10", titulo:"Nuevo: Capacitaciones SNSP 2026", texto:"Tablero en vivo de capacitaciones impartidas por la Coordinación Estatal y los Distritos Sanitarios, en la pestaña Aplicativos." },
   { fecha:"2026-11-13", titulo:"Bienvenidos a ÁGORA", texto:"El Portal Operativo cambia de nombre y estrena la pestaña Estrategias paralelas para capacitaciones y campañas con aplicativo propio." },
   { fecha:"2026-11-13", titulo:"SIRCO en ÁGORA", texto:"El registro y control de oficios ahora se identifica como SIRCO." },
 ];
@@ -357,6 +361,7 @@ const ICONOS = {
   capacitacion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="p-lid"><path d="m2 9 10-5 10 5-10 5z"/><path class="p-slip" d="M22 9v5"/></g><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',
   evaluacion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="p-page"><rect x="5" y="4" width="14" height="17" rx="2"/></g><rect class="p-lid" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="p-check" d="m9 13 2 2 4-4"/></svg>',
   pacientes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="p-page"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></g><g class="p-plus"><path d="M19 8v6M16 11h6"/></g></svg>',
+  tablero:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><g class="p-page"><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-8"/></g><path class="p-check" d="m7 8 4-3 3 2 5-4"/></svg>',
   nuevo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="p-plus"><path d="M12 5v14M5 12h14"/></g></svg>'
 };
 const ESTADO = { operacion:["En operación","st-ok"], desarrollo:["En desarrollo","st-dev"], proximamente:["Próximamente","st-soon"] };
