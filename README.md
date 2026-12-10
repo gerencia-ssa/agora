@@ -26,5 +26,5 @@ Página estática publicada con GitHub Pages. No contiene datos personales, cont
 Carpeta `capacitaciones/` → publicado en `snsp.website/agora/capacitaciones/`.
 
 - Lee **en vivo** la pestaña *Programación Capacitaciones* de la hoja de captura (debe seguir compartida como «Cualquier persona con el enlace puede ver»). No guarda datos en el repositorio.
-- Para cambiar la hoja o la pestaña: abra `capacitaciones/index.html`, busque `CONFIGURACIÓN` y edite `FUENTE` (`id`, `hoja`, `gid`).
+- Para cambiar la hoja o la pestaña: abra `capacitaciones/index.html`, busque `CONFIGURACIÓN` y edite `FUENTE` (`id` de la hoja, `gid` de la pestaña y su nombre en `hoja`). Si se mueven o agregan columnas, actualice también `ENCABEZADOS`.
 - Las columnas se reconocen por su encabezado: los tópicos son las columnas entre «Acompañamiento a programas» y «Entorno intervenido»; la población objetivo, las columnas después de «Distrito». Si se agrega un tópico nuevo en ese rango, aparece solo en el tablero.

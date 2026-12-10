@@ -340,8 +340,8 @@ footer b{color:var(--guinda)}
    ===================================================================== */
 const FUENTE = {
   id:   "1jIY0tBDliCi_AHn6m5nTMkappXzr3XPx6ell1RtFtFA",   // ID de la hoja de Google
-  hoja: "Programación Capacitaciones",                      // pestaña con la base de datos
-  gid:  "169906353",                                        // pestaña que abre el botón «Abrir hoja de captura»
+  gid:  "169906353",                                        // número de la pestaña con la base de datos (#gid= en la liga)
+  hoja: "Programación Capacitaciones",                      // nombre de esa pestaña (lectura de respaldo)
   recargaMin: 10                                            // recarga automática (minutos); 0 = desactivada
 };
 /* Nombres que se muestran para los distritos (se reconocen por texto) */
@@ -375,7 +375,36 @@ const store = { get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }
 let REG = [], TOPICOS = [], POBS = [], FILT = [];
 let qcSel = null, ordenDet = { k:"inicio", dir:"asc" };
 
-/* ---------- lectura de la hoja (gviz, JSONP: funciona desde GitHub Pages) ---------- */
+/* ---------- lectura de la hoja ----------
+   1) Descarga CSV de la pestaña (valores tal como se capturaron).
+   2) Respaldo: consulta gviz por JSONP (Google puede omitir celdas cuyo tipo
+      no coincide con el resto de la columna, p. ej. un "1" escrito como texto). */
+function parseCSV(t){
+  const filas = []; let fila = [], campo = "", q = false;
+  for(let i=0; i<t.length; i++){
+    const ch = t[i];
+    if(q){ if(ch === '"'){ if(t[i+1] === '"'){ campo += '"'; i++; } else q = false; } else campo += ch; }
+    else if(ch === '"') q = true;
+    else if(ch === ','){ fila.push(campo); campo = ""; }
+    else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && t[i+1] === '\n') i++; fila.push(campo); filas.push(fila); fila = []; campo = ""; }
+    else campo += ch;
+  }
+  if(campo !== "" || fila.length){ fila.push(campo); filas.push(fila); }
+  return filas;
+}
+async function leerCSV(){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 20000);
+  try{
+    const r = await fetch(`https://docs.google.com/spreadsheets/d/${FUENTE.id}/export?format=csv&gid=${FUENTE.gid}&_=${Date.now()}`, { signal: ctl.signal, cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const filas = parseCSV(await r.text());
+    const h = filas.findIndex(f => f.some(c => /nombre del taller|entorno intervenido/i.test(c)));
+    if(h < 0) throw new Error("No se encontró la fila de encabezados");
+    return { cols: filas[h].map(l => ({ label: l })), rows: filas.slice(h+1).map(f => ({ c: f.map(v => ({ v })) })), desfase: h + 2, origen: "csv" };
+  } finally { clearTimeout(t); }
+}
+
+/* gviz, JSONP: funciona desde GitHub Pages */
 function leerHoja(){
   return new Promise((ok, mal) => {
     const cb = "agoraCap_" + Date.now();
@@ -457,7 +486,7 @@ function procesar(tabla){
   TOPICOS = topCols.map(t=>t.nombre); POBS = pobCols.map(p=>p.nombre);
 
   const out = [];
-  const desfase = 2;   // la fila 1 de la hoja son los encabezados
+  const desfase = tabla.desfase || 2;   // fila de la hoja donde empiezan los datos
   filas.forEach((r, n) => {
     const c = r.c || [];
     const g = i => i>=0 ? valor(c[i]) : null;
@@ -740,9 +769,11 @@ function estado(cls, txt){ $("#dot").className = "dot " + cls; $("#estadoSync").
 async function cargar(){
   estado("load", "Leyendo la hoja de captura…");
   try{
-    const tabla = await leerHoja();
+    let tabla, aviso = "";
+    try{ tabla = await leerCSV(); }
+    catch(e1){ tabla = await leerHoja(); aviso = "Lectura de respaldo: algunas marcas capturadas como texto podrían no contarse."; }
     REG = procesar(tabla);
-    $("#msg").innerHTML = "";
+    $("#msg").innerHTML = aviso ? `<div class="err" style="background:var(--warn-bg);color:var(--warn);border-color:#EBD39A">${esc(aviso)}</div>` : "";
     opciones(); filtrar();
     estado("ok", `Datos en vivo · actualizado ${new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"})}`);
   }catch(e){
