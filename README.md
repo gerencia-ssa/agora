@@ -25,6 +25,7 @@ Página estática publicada con GitHub Pages. No contiene datos personales, cont
 
 Carpeta `capacitaciones/` → publicado en `snsp.website/agora/capacitaciones/`.
 
-- Lee **en vivo** la pestaña *Programación Capacitaciones* de la hoja de captura (debe seguir compartida como «Cualquier persona con el enlace puede ver»). No guarda datos en el repositorio.
-- Para cambiar la hoja o la pestaña: abra `capacitaciones/index.html`, busque `CONFIGURACIÓN` y edite `FUENTE` (`id` de la hoja, `gid` de la pestaña y su nombre en `hoja`). Si se mueven o agregan columnas, actualice también `ENCABEZADOS`.
-- Las columnas se reconocen por su encabezado: los tópicos son las columnas entre «Acompañamiento a programas» y «Entorno intervenido»; la población objetivo, las columnas después de «Distrito». Si se agrega un tópico nuevo en ese rango, aparece solo en el tablero.
+- **Acceso con contraseña.** La liga de la hoja de captura está cifrada con esa contraseña dentro de `index.html`; sin ella la página no sabe qué hoja leer. No se guarda ninguna contraseña en el repositorio.
+- **Cambiar la contraseña o la hoja:** abra `snsp.website/agora/capacitaciones/clave.html`, capture la liga de la hoja (con la pestaña de la base de datos abierta) y la nueva contraseña; pegue el bloque generado en `index.html` donde dice `cifrado:` y haga *Commit*.
+- Lee **en vivo** la pestaña de la base de datos (debe seguir compartida como «Cualquier persona con el enlace puede ver»). No guarda datos en el repositorio.
+- Las columnas se reconocen por su encabezado: los tópicos son las columnas entre «Acompañamiento a programas» y «Entorno intervenido»; la población objetivo, las columnas después de «Distrito». Si se mueven o agregan columnas, actualice también `ENCABEZADOS` en `index.html`.

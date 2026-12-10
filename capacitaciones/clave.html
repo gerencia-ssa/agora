@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cambiar contraseña · Capacitaciones SNSP</title>
+<style>
+:root{--guinda:#701631;--guinda-2:#911C3B;--dorado:#AE851E;--bg:#F7F4F2;--line:#E6DEDF;--muted:#6B5F62;--fg:#24191C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Noto Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5}
+main{max-width:640px;margin:40px auto;padding:0 16px}
+.box{background:#fff;border:1px solid var(--line);border-top:5px solid var(--guinda);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:12px}
+h1{font-family:"Noto Serif",Georgia,serif;color:var(--guinda);font-size:24px;margin:0}
+p{margin:0;color:var(--muted);font-size:14px}
+label{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+input,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;width:100%}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;min-height:110px}
+button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--guinda);color:#fff;cursor:pointer}
+button:hover{background:var(--guinda-2)}
+ol{margin:0;padding-left:20px;font-size:14px;color:var(--fg)}
+.err{color:#9B1C31;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <form class="box" id="f">
+    <h1>Cambiar contraseña o liga de la hoja</h1>
+    <p>Herramienta del administrador de ÁGORA. Todo se calcula en este equipo; no se envía nada a internet.</p>
+    <label for="liga">Liga de la hoja de captura (con la pestaña de la base de datos abierta)</label>
+    <input id="liga" required placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=…">
+    <label for="hoja">Nombre de la pestaña</label>
+    <input id="hoja" required value="Programación Capacitaciones">
+    <label for="c1">Nueva contraseña (mínimo 8 caracteres)</label>
+    <input id="c1" type="password" minlength="8" required autocomplete="new-password">
+    <label for="c2">Repita la contraseña</label>
+    <input id="c2" type="password" minlength="8" required autocomplete="new-password">
+    <div class="err" id="err" hidden></div>
+    <button type="submit">Generar bloque cifrado</button>
+    <label for="out">Resultado</label>
+    <textarea id="out" readonly placeholder="Aquí aparecerá el bloque para pegar."></textarea>
+    <ol>
+      <li>En GitHub abra <b>capacitaciones/index.html</b> y presione el lápiz ✏️.</li>
+      <li>Con Ctrl+F busque <b>cifrado:</b> y reemplace todo lo que está entre <b>{</b> y <b>}</b> (llaves incluidas) por el resultado.</li>
+      <li>Presione <b>Commit changes</b>. En 1 a 2 minutos la contraseña anterior deja de funcionar; las sesiones recordadas deben cerrarse e ingresar de nuevo.</li>
+    </ol>
+  </form>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const b64 = u => btoa(String.fromCharCode(...u));
+$("#f").addEventListener("submit", async e => {
+  e.preventDefault(); $("#err").hidden = true;
+  const m = $("#liga").value.match(/\/d\/([a-zA-Z0-9_-]{20,})/), g = $("#liga").value.match(/gid=(\d+)/);
+  const fallo = t => { $("#err").textContent = t; $("#err").hidden = false; };
+  if(!m) return fallo("La liga no parece de Google Sheets.");
+  if(!g) return fallo("La liga debe incluir #gid=… (abra la pestaña de la base de datos y copie la liga).");
+  if($("#c1").value !== $("#c2").value) return fallo("Las contraseñas no coinciden.");
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey("raw", enc.encode($("#c1").value), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name:"PBKDF2", salt, iterations:250000, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, false, ["encrypt"]);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, key, enc.encode(JSON.stringify({ id:m[1], gid:g[1], hoja:$("#hoja").value.trim() }))));
+  $("#out").value = JSON.stringify({ salt:b64(salt), iv:b64(iv), data:b64(data) });
+  $("#out").select();
+});
+</script>
+</body>
+</html>
