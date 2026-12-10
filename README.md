@@ -29,3 +29,12 @@ Carpeta `capacitaciones/` → publicado en `snsp.website/agora/capacitaciones/`.
 - **Cambiar la contraseña o la hoja:** abra `snsp.website/agora/capacitaciones/clave.html`, capture la liga de la hoja (con la pestaña de la base de datos abierta) y la nueva contraseña; pegue el bloque generado en `index.html` donde dice `cifrado:` y haga *Commit*.
 - Lee **en vivo** la pestaña de la base de datos (debe seguir compartida como «Cualquier persona con el enlace puede ver»). No guarda datos en el repositorio.
 - Las columnas se reconocen por su encabezado: los tópicos son las columnas entre «Acompañamiento a programas» y «Entorno intervenido»; la población objetivo, las columnas después de «Distrito». Si se mueven o agregan columnas, actualice también `ENCABEZADOS` en `index.html`.
+
+## Aplicativo: SIVI · Seguimiento de Vinculaciones Interinstitucionales
+
+Carpeta `vinculaciones/` → publicado en `snsp.website/agora/vinculaciones/`.
+
+- Lee y registra en el *Expediente de Alianzas Interinstitucionales SNSP Morelos 2026* mediante una aplicación web de Apps Script (el `Code.gs` vive solo en la hoja, no en este repositorio).
+- **Ingreso con clave**: la clave se valida en el servidor (propiedad `CLAVE_SIVI` del Apps Script); no se guarda en esta página. Para cambiarla, edite y ejecute `configurarClave()` en el editor de Apps Script.
+- Para conectar o cambiar el servicio: abra `vinculaciones/index.html`, busque `CONFIGURACIÓN` y pegue la URL `/exec` en `API_URL`. Mientras esté vacía, la página muestra «SIVI está en configuración».
+- Cada alta o cambio queda en la pestaña *Bitácora SIVI* de la hoja, con el nombre de quien captura.

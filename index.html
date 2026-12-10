@@ -312,6 +312,10 @@ const APLICATIVOS = [
     descripcion:"Tablero en vivo de talleres y capacitaciones: personas beneficiadas por sexo, tópico, entorno, población objetivo, distrito y municipio, con control de calidad de la captura.",
     etiquetas:["Tópico × distrito","Entornos","Mujeres / Hombres","Soporte documental"], icono:"tablero", estado:"operacion",
     acceso:"Requiere contraseña de la Coordinación Estatal", url:"https://snsp.website/agora/capacitaciones/" },
+  { id:"vinculaciones-sivi", nombre:"SIVI · Seguimiento de Vinculaciones Interinstitucionales", area:"Vinculación interinstitucional",
+    descripcion:"Expediente de alianzas 2026: vinculaciones, acuerdos y su cumplimiento por institución, área y responsable, con matriz de seguimiento y bitácora de cambios.",
+    etiquetas:["Acuerdos","% de cumplimiento","Área × estado","Bitácora"], icono:"vinculacion", estado:"operacion",
+    acceso:"Requiere contraseña de acceso", url:"https://snsp.website/agora/vinculaciones/" },
 ];
 
 /* ---- PESTAÑA ESTRATEGIAS PARALELAS ----
@@ -348,6 +352,7 @@ const DESTACADOS = [
 ];
 
 const AVISOS = [
+  { fecha:"2026-12-10", titulo:"Nuevo: SIVI · Vinculaciones", texto:"Seguimiento de vinculaciones interinstitucionales y cumplimiento de acuerdos, en la pestaña Aplicativos. Ingreso con clave de acceso." },
   { fecha:"2026-12-10", titulo:"Nuevo: Capacitaciones SNSP 2026", texto:"Tablero en vivo de capacitaciones impartidas por la Coordinación Estatal y los Distritos Sanitarios, en la pestaña Aplicativos." },
   { fecha:"2026-11-13", titulo:"Bienvenidos a ÁGORA", texto:"El Portal Operativo cambia de nombre y estrena la pestaña Estrategias paralelas para capacitaciones y campañas con aplicativo propio." },
   { fecha:"2026-11-13", titulo:"SIRCO en ÁGORA", texto:"El registro y control de oficios ahora se identifica como SIRCO." },
@@ -363,6 +368,7 @@ const ICONOS = {
   evaluacion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="p-page"><rect x="5" y="4" width="14" height="17" rx="2"/></g><rect class="p-lid" x="9" y="2.5" width="6" height="3.5" rx="1"/><path class="p-check" d="m9 13 2 2 4-4"/></svg>',
   pacientes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="p-page"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></g><g class="p-plus"><path d="M19 8v6M16 11h6"/></g></svg>',
   tablero:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><g class="p-page"><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-8"/></g><path class="p-check" d="m7 8 4-3 3 2 5-4"/></svg>',
+  vinculacion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   nuevo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><g class="p-plus"><path d="M12 5v14M5 12h14"/></g></svg>'
 };
 const ESTADO = { operacion:["En operación","st-ok"], desarrollo:["En desarrollo","st-dev"], proximamente:["Próximamente","st-soon"] };
