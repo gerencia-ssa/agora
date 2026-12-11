@@ -34,7 +34,7 @@ Carpeta `capacitaciones/` → publicado en `snsp.website/agora/capacitaciones/`.
 
 Carpeta `vinculaciones/` → publicado en `snsp.website/agora/vinculaciones/`.
 
-- Lee y registra en el *Expediente de Alianzas Interinstitucionales SNSP Morelos 2026* mediante una aplicación web de Apps Script (el `Code.gs` vive solo en la hoja, no en este repositorio).
-- **Ingreso con clave**: la clave se valida en el servidor (propiedad `CLAVE_SIVI` del Apps Script); no se guarda en esta página. Para cambiarla, edite y ejecute `configurarClave()` en el editor de Apps Script.
+- Lee y registra en el *Expediente de Alianzas Interinstitucionales SNSP Morelos 2026* mediante la aplicación web del archivo `SIVI.gs` del proyecto de Apps Script «Vinculaciones» de esa hoja (el código vive solo ahí, no en este repositorio). Tras editar `SIVI.gs`: Implementar ▸ Administrar implementaciones ▸ Editar ▸ Nueva versión (la URL no cambia).
+- **Ingreso con clave**: la clave se valida en el servidor (propiedad `CLAVE_SIVI` del Apps Script); no se guarda en esta página. Para cambiarla: Apps Script del Expediente de Alianzas ▸ Configuración del proyecto ▸ Propiedades de las secuencias de comandos ▸ editar `CLAVE_SIVI` ▸ Guardar (aplica de inmediato, sin volver a implementar).
 - Para conectar o cambiar el servicio: abra `vinculaciones/index.html`, busque `CONFIGURACIÓN` y pegue la URL `/exec` en `API_URL`. Mientras esté vacía, la página muestra «SIVI está en configuración».
 - Cada alta o cambio queda en la pestaña *Bitácora SIVI* de la hoja, con el nombre de quien captura.
