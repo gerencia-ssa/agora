@@ -216,6 +216,7 @@ footer b{color:var(--guinda)}
       <div class="sync-btns">
         <button class="btn btn-o" type="button" id="btnRecargar">↻ Actualizar</button>
         <button class="btn" type="button" id="btnPdf">⇩ Informe ejecutivo (PDF)</button>
+        <button class="btn" type="button" id="btnWord">⇩ Informe ejecutivo (Word)</button>
         <a class="btn btn-o" id="btnHoja" href="#" target="_blank" rel="noopener">Abrir hoja de captura →</a>
       </div>
     </div>
@@ -380,6 +381,9 @@ const FUENTE = {
   cifrado: {"salt":"uetV/Q4lP7DQt8YE5vrVgg==","iv":"KT38u+au/ivahnya","data":"TG7UpEOi3AhoKCkbehtylmYGkjQwNyZUmJOrvtgO5wYAwo4AJTMzE1JivYvdKEn1kIOk7Iglm1an+917XU89tHmmodLav7FUb1wB34uOVut9H0K0rGw+MIrZOd7B2DgQkBprL1Jc+SmB6XF3ViHUBvyF1r9qQ4pgWua42rI="},
   recargaMin: 10                                            // recarga automática (minutos); 0 = desactivada
 };
+/* Textos fijos del informe ejecutivo (PDF y Word) */
+const FUENTE_INFORME = "Listas de asistencia";
+const ALCANCE_INFORME = "Equipo de la Coordinación Estatal";
 /* Nombres que se muestran para los distritos (se reconocen por texto) */
 const DISTRITOS = [
   { clave:"D1", nombre:"Distrito 1 · Cuernavaca", corto:"D1", patron:/dsb ?1|distrito ?1|cuernavaca/i },
@@ -837,12 +841,12 @@ async function informePDF(){
     font("bold", 18, G); doc.text("Informe ejecutivo de capacitaciones 2026", M, y+3);
     font("normal", 10, TX); doc.text("Capacitaciones y talleres impartidos por la Coordinación Estatal y los Distritos Sanitarios", M, y+9);
     y += 14;
-    doc.setFillColor(...DS); doc.roundedRect(M, y, AN, 13, 2, 2, "F");
-    font("bold", 8, WA); doc.text("CORTE DE INFORMACIÓN", M+4, y+5);
-    font("normal", 8.5, TX); doc.text(`${fechaLarga}, ${hora} · Fuente: hoja de captura «Programación Capacitaciones»`, M+42, y+5);
-    font("bold", 8, WA); doc.text("ALCANCE", M+4, y+10);
-    font("normal", 8.5, TX); doc.text(doc.splitTextToSize(filtrosActivos(), AN-46)[0], M+42, y+10);
-    y += 19;
+    doc.setFillColor(...DS); doc.roundedRect(M, y, AN, 23, 2, 2, "F");
+    [["CORTE DE INFORMACIÓN", `${fechaLarga}, ${hora}`], ["FUENTE", FUENTE_INFORME], ["ALCANCE", ALCANCE_INFORME], ["FILTROS APLICADOS", filtrosActivos()]].forEach(([k, v], i) => {
+      font("bold", 8, WA); doc.text(k, M+4, y+5+i*5);
+      font("normal", 8.5, TX); doc.text(doc.splitTextToSize(v, AN-46)[0], M+42, y+5+i*5);
+    });
+    y += 29;
 
     // indicadores
     const munis = new Set(FILT.map(r=>r.municipio).filter(Boolean)).size;
@@ -1007,7 +1011,7 @@ async function informePDF(){
     // validación
     if(y > H-48) y = nuevaPagina();
     font("normal", 8, MU);
-    doc.text(doc.splitTextToSize("Nota: la información proviene de la hoja de captura y la congruencia de cada registro es responsabilidad del área que captura. Los plazos son sugeridos para la atención de observaciones.", AN), M, y);
+    doc.text(doc.splitTextToSize("Nota: la información proviene de las listas de asistencia de cada capacitación; la congruencia de cada registro es responsabilidad del área que captura. Los plazos son sugeridos para la atención de observaciones.", AN), M, y);
     y += 16;
     const fw = (AN-12)/3;
     ["Elaboró", "Revisó", "Vo. Bo."].forEach((t,i) => {
@@ -1030,6 +1034,204 @@ async function informePDF(){
     doc.save(`Informe_ejecutivo_capacitaciones_SNSP_${f}.pdf`);
   }catch(e){
     alert("No fue posible generar el informe: " + e.message);
+  }finally{ btn.disabled = false; btn.textContent = txt; }
+}
+
+/* ---------- informe ejecutivo en Word ---------- */
+const LIB_DOCX = ["https://cdn.jsdelivr.net/npm/docx@9.5.1/dist/index.iife.js", "https://unpkg.com/docx@9.5.1/dist/index.iife.js"];
+async function libDocx(){
+  if(window.docx && window.docx.Document) return;
+  for(const u of LIB_DOCX){ try{ await cargarScript(u); if(window.docx && window.docx.Document) return; }catch(e){} }
+  throw new Error("No fue posible descargar el generador de Word. Verifique la conexión a internet.");
+}
+const dataUriBytes = uri => { const b = atob(uri.split(",")[1]); const a = new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i] = b.charCodeAt(i); return a; };
+const canvasBytes = cv => dataUriBytes(cv.toDataURL("image/png"));
+
+function lienzoMeses(){
+  const claves = [...new Set(FILT.filter(r=>r.mes!==null).map(r=>r.anio*100+r.mes))].sort((a,b)=>a-b);
+  if(!claves.length) return null;
+  const todos = []; for(let k=claves[0]; k<=claves[claves.length-1]; ){ todos.push(k); const yy=Math.floor(k/100), mm=k%100; k = mm===11 ? (yy+1)*100 : k+1; }
+  const datos = todos.map(k=>({ k, a: agg(FILT.filter(r=>r.mes!==null && r.anio*100+r.mes===k)) }));
+  const S = 2, Wc = 1300, Hc = 520, cv = document.createElement("canvas"); cv.width = Wc*S; cv.height = Hc*S;
+  const c = cv.getContext("2d"); c.scale(S,S); c.fillStyle = "#fff"; c.fillRect(0,0,Wc,Hc);
+  c.font = "600 22px 'Noto Sans', Arial, sans-serif";
+  const maxV = Math.max(1, ...datos.map(d=>d.a.muj+d.a.hom)), paso = Math.pow(10, Math.floor(Math.log10(maxV)))/2, tope = Math.ceil(maxV/paso)*paso;
+  const x0 = 80, base = Hc-60, ch = Hc-150, cw = (Wc-x0-20)/datos.length;
+  c.fillStyle = "#911C3B"; c.fillRect(x0, 18, 22, 22); c.fillStyle = "#24191C"; c.font = "20px Arial"; c.fillText("Mujeres", x0+30, 36);
+  c.fillStyle = "#2A7DB5"; c.fillRect(x0+140, 18, 22, 22); c.fillStyle = "#24191C"; c.fillText("Hombres", x0+170, 36);
+  [0,.25,.5,.75,1].forEach(f => { const yy = base - f*ch; c.strokeStyle = f ? "#EFE9EA" : "#BDB3B5"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, yy); c.lineTo(Wc-20, yy); c.stroke(); c.fillStyle = "#6B5F62"; c.font = "18px Arial"; c.textAlign = "right"; c.fillText(nf(Math.round(tope*f)), x0-10, yy+6); });
+  c.textAlign = "center";
+  datos.forEach((d,i) => {
+    const bw = Math.min(cw*0.6, 70), x = x0 + i*cw + (cw-bw)/2, hM = d.a.muj/tope*ch, hH = d.a.hom/tope*ch;
+    c.fillStyle = "#911C3B"; c.fillRect(x, base-hM, bw, hM);
+    c.fillStyle = "#2A7DB5"; c.fillRect(x, base-hM-hH-(hM?2:0), bw, hH);
+    if(d.a.n){ c.fillStyle = "#24191C"; c.font = "bold 19px Arial"; c.fillText(nf(d.a.total), x+bw/2, base-hM-hH-28); c.fillStyle = "#6B5F62"; c.font = "16px Arial"; c.fillText(`${d.a.n} cap.`, x+bw/2, base-hM-hH-8); }
+    c.fillStyle = "#6B5F62"; c.font = "18px Arial"; c.fillText(MES_C[d.k%100], x+bw/2, base+28);
+  });
+  return { bytes: canvasBytes(cv), w: Wc, h: Hc };
+}
+function lienzoDistritos(){
+  const filas = distCols().map(d=>({ n: d.nombre || d.corto, a: agg(FILT.filter(r=>r.dist===d.clave)) }));
+  const tot = agg(FILT).total || 1;
+  const S = 2, Wc = 1300, Hc = 70 + filas.length*62, cv = document.createElement("canvas"); cv.width = Wc*S; cv.height = Hc*S;
+  const c = cv.getContext("2d"); c.scale(S,S); c.fillStyle = "#fff"; c.fillRect(0,0,Wc,Hc);
+  c.fillStyle = "#911C3B"; c.fillRect(20, 14, 22, 22); c.fillStyle = "#24191C"; c.font = "20px Arial"; c.fillText("Mujeres", 50, 32);
+  c.fillStyle = "#2A7DB5"; c.fillRect(160, 14, 22, 22); c.fillStyle = "#24191C"; c.fillText("Hombres", 190, 32);
+  const lw = 320, maxW = Wc - lw - 260, maxV = Math.max(1, ...filas.map(f=>f.a.muj+f.a.hom));
+  filas.forEach((f,i) => {
+    const y = 64 + i*62, wM = f.a.muj/maxV*maxW, wH = f.a.hom/maxV*maxW;
+    c.fillStyle = "#24191C"; c.font = "22px Arial"; c.textAlign = "left"; c.fillText(f.n, 20, y+26);
+    c.fillStyle = "#911C3B"; c.fillRect(lw, y, wM, 36); c.fillStyle = "#2A7DB5"; c.fillRect(lw+wM+(wM?2:0), y, wH, 36);
+    c.fillStyle = "#24191C"; c.font = "bold 22px Arial"; c.fillText(nf(f.a.total), lw+wM+wH+14, y+26);
+    const tw = c.measureText(nf(f.a.total)).width; c.fillStyle = "#6B5F62"; c.font = "18px Arial"; c.fillText(`${pct(f.a.total,tot)} % · ${nf(f.a.n)} cap.`, lw+wM+wH+24+tw, y+26);
+  });
+  return { bytes: canvasBytes(cv), w: Wc, h: Hc };
+}
+
+async function informeWord(){
+  const btn = $("#btnWord"), txt = btn.textContent;
+  if(!REG.length){ alert("Aún no hay datos cargados."); return; }
+  btn.disabled = true; btn.textContent = "Generando Word…";
+  try{
+    await libDocx();
+    const X = window.docx;
+    const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, Header, Footer, AlignmentType, WidthType, BorderStyle, ShadingType, VerticalAlign, PageNumber, LevelFormat, HeadingLevel, TabStopType } = X;
+    const G = "701631", G2 = "911C3B", DO = "AE851E", DS = "F4ECD8", TX = "24191C", MU = "6B5F62", LN = "E6DEDF";
+    const FONT = "Arial", W = 10800;
+    const ahora = new Date(), fechaLarga = ahora.toLocaleDateString("es-MX", { day:"numeric", month:"long", year:"numeric" }), hora = ahora.toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" });
+    const a = agg(FILT), D = distCols(), tot = a.total || 1;
+    const R = (t, o={}) => new TextRun({ text: String(t), font: FONT, size: o.size || 20, bold: o.bold, italics: o.italic, color: o.color || TX });
+    const P = (ch, o={}) => new Paragraph({ children: Array.isArray(ch) ? ch : [R(ch, o)], alignment: o.align || AlignmentType.LEFT, spacing: { before: o.before || 0, after: o.after ?? 100 }, keepNext: o.keepNext });
+    const H = t => new Paragraph({ heading: HeadingLevel.HEADING_1, keepNext: true, spacing: { before: 280, after: 120 }, border: { bottom: { style: BorderStyle.SINGLE, size: 10, color: DO, space: 4 } }, children: [R(t, { size: 26, bold: true, color: G })] });
+    const nb = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" }, NB = { top: nb, bottom: nb, left: nb, right: nb };
+    const lb = { style: BorderStyle.SINGLE, size: 4, color: "D4C3C8" }, LB = { top: lb, bottom: lb, left: lb, right: lb };
+    function tabla(head, rows, widths, o={}){
+      const mk = (t, i, op) => new TableCell({ width: { size: widths[i], type: WidthType.DXA }, borders: LB, verticalAlign: VerticalAlign.CENTER,
+        shading: op.fill ? { type: ShadingType.CLEAR, color: "auto", fill: op.fill } : undefined, margins: { top: 50, bottom: 50, left: 90, right: 90 },
+        children: [new Paragraph({ alignment: i > 0 && (o.num || []).includes(i) ? AlignmentType.RIGHT : (op.center ? AlignmentType.CENTER : AlignmentType.LEFT), children: [R(t, { size: op.size || 17, bold: op.bold, color: op.color })] })] });
+      const hr = new TableRow({ tableHeader: true, children: head.map((h,i) => mk(h, i, { fill: G, bold: true, color: "FFFFFF", center: i > 0, size: 16 })) });
+      const br = rows.map((r, ri) => new TableRow({ cantSplit: true, children: r.map((c, i) => {
+        const tot = (o.totals || []).includes(ri); let fill = tot ? DS : (ri % 2 ? "FBF8F8" : undefined), color, bold = tot;
+        if(o.sem === i && !tot){ if(c==="Cumple"){ fill="E3F3EA"; color="1E7A4F"; bold=true; } else if(c==="Atender"){ fill="FBE3E6"; color="9B1C31"; bold=true; } else if(c==="Referencia"){ fill="FBF1D9"; color="8A6410"; bold=true; } }
+        return mk(c, i, { fill, color, bold, center: o.sem === i });
+      }) }));
+      return new Table({ width: { size: widths.reduce((s,v)=>s+v,0), type: WidthType.DXA }, columnWidths: widths, rows: [hr, ...br] });
+    }
+    const logoSrc = ($("header.top .logo") || {}).src || "";
+    const logo = logoSrc.startsWith("data:") ? new ImageRun({ type: "png", data: dataUriBytes(logoSrc), transformation: { width: 190, height: 35 }, altText: { title: "Salud · SNSP", description: "Logotipo Salud · Servicio Nacional de Salud Pública", name: "logo" } }) : R("SALUD · SNSP", { bold: true, color: G });
+    const header = new Header({ children: [ new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [4400, 6400], rows: [ new TableRow({ children: [
+      new TableCell({ width: { size: 4400, type: WidthType.DXA }, borders: { ...NB, bottom: { style: BorderStyle.SINGLE, size: 12, color: G } }, children: [new Paragraph({ children: [logo] })] }),
+      new TableCell({ width: { size: 6400, type: WidthType.DXA }, borders: { ...NB, bottom: { style: BorderStyle.SINGLE, size: 12, color: G } }, verticalAlign: VerticalAlign.CENTER, children: [
+        new Paragraph({ alignment: AlignmentType.RIGHT, children: [R("Servicio Nacional de Salud Pública", { size: 17, bold: true, color: G })] }),
+        new Paragraph({ alignment: AlignmentType.RIGHT, children: [R("Coordinación Estatal Morelos · ÁGORA", { size: 15, color: MU })] }) ] }) ] }) ] }), new Paragraph({ children: [] }) ] });
+    const footer = new Footer({ children: [ new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: W }], border: { top: { style: BorderStyle.SINGLE, size: 6, color: DO, space: 4 } }, children: [
+      R(`Informe ejecutivo de capacitaciones SNSP 2026 · Generado en ÁGORA el ${fechaLarga}, ${hora}`, { size: 14, color: MU }),
+      new TextRun({ font: FONT, size: 14, color: MU, children: ["\tPágina ", PageNumber.CURRENT, " de ", PageNumber.TOTAL_PAGES] }) ] }) ] });
+
+    const body = [];
+    body.push(P([R("Informe ejecutivo de capacitaciones 2026", { size: 34, bold: true, color: G })], { after: 60 }));
+    body.push(P("Capacitaciones y talleres impartidos por la Coordinación Estatal y los Distritos Sanitarios", { size: 20, after: 160 }));
+    const info = [["CORTE DE INFORMACIÓN", `${fechaLarga}, ${hora}`], ["FUENTE", FUENTE_INFORME], ["ALCANCE", ALCANCE_INFORME], ["FILTROS APLICADOS", filtrosActivos()]];
+    body.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [2600, 8200], rows: info.map(([k,v]) => new TableRow({ children: [
+      new TableCell({ width: { size: 2600, type: WidthType.DXA }, borders: NB, shading: { type: ShadingType.CLEAR, color: "auto", fill: DS }, margins: { top: 50, bottom: 50, left: 140, right: 80 }, children: [P([R(k, { size: 16, bold: true, color: "8A6410" })], { after: 0 })] }),
+      new TableCell({ width: { size: 8200, type: WidthType.DXA }, borders: NB, shading: { type: ShadingType.CLEAR, color: "auto", fill: DS }, margins: { top: 50, bottom: 50, left: 80, right: 140 }, children: [P(v, { size: 18, after: 0 })] }) ] })) }));
+    body.push(P("", { after: 120 }));
+
+    const munis = new Set(FILT.map(r=>r.municipio).filter(Boolean)).size, conLista = FILT.filter(r=>r.lista).length, comp = FILT.filter(r=>/complet/i.test(r.estado)).length;
+    const kp = [["Capacitaciones", nf(a.n), `${nf(comp)} completadas`], ["Personas beneficiadas", nf(a.total), a.n ? `${nf(Math.round(a.total/a.n))} por capacitación en promedio` : ""], ["Mujeres", nf(a.muj), `${pct(a.muj,a.total)} % del total`],
+                ["Hombres", nf(a.hom), `${pct(a.hom,a.total)} % del total`], ["Sedes intervenidas", nf(a.sedes), `en ${nf(munis)} municipios`], ["Lista de asistencia", pct(conLista,a.n)+" %", `${nf(conLista)} de ${nf(a.n)} con evidencia`]];
+    const kw = W/3, kcell = k => new TableCell({ width: { size: kw, type: WidthType.DXA }, borders: { top: { style: BorderStyle.SINGLE, size: 18, color: G2 }, bottom: lb, left: { style: BorderStyle.SINGLE, size: 8, color: "FFFFFF" }, right: { style: BorderStyle.SINGLE, size: 8, color: "FFFFFF" } },
+      shading: { type: ShadingType.CLEAR, color: "auto", fill: "FBF8F8" }, margins: { top: 80, bottom: 80, left: 140, right: 100 },
+      children: [P([R(k[0], { size: 16, color: MU })], { after: 0 }), P([R(k[1], { size: 34, bold: true, color: G })], { after: 0 }), P([R(k[2], { size: 15, color: MU })], { after: 0 })] });
+    body.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [kw, kw, kw], rows: [new TableRow({ children: kp.slice(0,3).map(kcell) }), new TableRow({ children: kp.slice(3).map(kcell) })] }));
+
+    // hallazgos (mismos que el PDF)
+    const porTop = TOPICOS.map(t=>({ t, a: agg(FILT.filter(r=>r.topicos.includes(t))) })).filter(x=>x.a.n).sort((p,q)=>q.a.total-p.a.total);
+    const porDist = D.map(d=>({ d, a: agg(FILT.filter(r=>r.dist===d.clave)) })).filter(x=>x.a.n).sort((p,q)=>q.a.total-p.a.total);
+    const porEnt = [...new Set(FILT.map(r=>r.entorno))].map(e=>({ e, a: agg(FILT.filter(r=>r.entorno===e)) })).sort((p,q)=>q.a.total-p.a.total);
+    const porMes = [...new Set(FILT.filter(r=>r.mes!==null).map(r=>r.anio*100+r.mes))].map(k=>({ k, a: agg(FILT.filter(r=>r.mes!==null && r.anio*100+r.mes===k)) })).sort((p,q)=>q.a.total-p.a.total);
+    const obs = REGLAS.map(R2=>({ R: R2, n: FILT.filter(R2.f).length })), cartas = FILT.filter(r=>r.carta).length;
+    const hall = [];
+    if(a.n) hall.push(`Se registran ${nf(a.n)} capacitaciones con ${nf(a.total)} personas beneficiadas; ${pct(a.muj,a.total)} % son mujeres y ${pct(a.hom,a.total)} % hombres.`);
+    if(porDist.length) hall.push(`${porDist[0].d.nombre || porDist[0].d.corto} concentra la mayor cobertura: ${nf(porDist[0].a.total)} personas (${pct(porDist[0].a.total,tot)} %) en ${nf(porDist[0].a.n)} capacitaciones.`);
+    if(porTop.length) hall.push(`Tópicos con mayor alcance: ${porTop.slice(0,3).map(x=>`${x.t} (${nf(x.a.total)})`).join(", ")}.`);
+    if(porEnt.length) hall.push(`El entorno ${porEnt[0].e.trim().toLowerCase()} reúne ${pct(porEnt[0].a.total,tot)} % de las personas beneficiadas, en ${nf(porEnt[0].a.sedes)} sedes.`);
+    if(porMes.length) hall.push(`El mes de mayor actividad fue ${MESES[porMes[0].k%100].toLowerCase()} con ${nf(porMes[0].a.total)} personas en ${nf(porMes[0].a.n)} capacitaciones.`);
+    const pend = obs.filter(o=>o.n);
+    hall.push(pend.length ? `Control de calidad: ${pend.map(o=>`${o.R.t.toLowerCase()} (${o.n})`).join("; ")}. La carta descriptiva está registrada en ${pct(cartas,a.n)} % de las capacitaciones.` : `Control de calidad: sin observaciones en la captura. La carta descriptiva está registrada en ${pct(cartas,a.n)} % de las capacitaciones.`);
+    body.push(H("Hallazgos principales"));
+    hall.forEach(h => body.push(new Paragraph({ numbering: { reference: "vin", level: 0 }, spacing: { after: 80 }, children: [R(h)] })));
+
+    const cm = lienzoMeses();
+    body.push(H("Personas beneficiadas por mes"));
+    body.push(P([R("Según fecha de inicio. Sobre cada columna: total de personas y número de capacitaciones.", { size: 17, italic: true, color: MU })]));
+    if(cm) body.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: "png", data: cm.bytes, transformation: { width: 660, height: Math.round(660*cm.h/cm.w) }, altText: { title: "Personas beneficiadas por mes", description: "Gráfica de personas beneficiadas por mes y sexo", name: "meses" } })] }));
+    const cd = lienzoDistritos();
+    body.push(H("Personas beneficiadas por distrito"));
+    body.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: "png", data: cd.bytes, transformation: { width: 660, height: Math.round(660*cd.h/cd.w) }, altText: { title: "Personas beneficiadas por distrito", description: "Gráfica de personas beneficiadas por distrito y sexo", name: "distritos" } })] }));
+
+    // matrices
+    const fila = (nombre, lista) => { const x = agg(lista); return [nombre, nf(x.n), nf(x.total), nf(x.muj), nf(x.hom), ...D.map(d=>nf(lista.filter(r=>r.dist===d.clave).reduce((s,r)=>s+r.total,0))), pct(x.total,tot)+" %"]; };
+    const pie = n => [n, nf(a.n), nf(a.total), nf(a.muj), nf(a.hom), ...D.map(d=>nf(FILT.filter(r=>r.dist===d.clave).reduce((s,r)=>s+r.total,0))), "100 %"];
+    const cab = t => [t, "Capac.", "Total", "Mujeres", "Hombres", ...D.map(d=>d.corto), "% total"];
+    const wc = Math.min(860, Math.floor((W - 2400) / (6 + D.length))), widths = [W - wc*(6+D.length), ...Array(6 + D.length).fill(wc)];
+    const numCols = Array.from({ length: 6 + D.length }, (_, i) => i + 1);
+    const topRows = TOPICOS.map(t=>({ t, l: FILT.filter(r=>r.topicos.includes(t)) })).filter(x=>x.l.length).sort((p,q)=>agg(q.l).total-agg(p.l).total).map(x=>fila(x.t, x.l));
+    body.push(H("Matriz tópico × distrito"));
+    body.push(P([R("Una capacitación puede abarcar varios tópicos, por lo que el total se presenta sin duplicar.", { size: 17, italic: true, color: MU })]));
+    body.push(tabla(cab("Tópico"), [...topRows, pie("Total sin duplicar")], widths, { totals: [topRows.length], num: numCols }));
+    const entRows = porEnt.map(x=>fila(x.e.trim(), FILT.filter(r=>r.entorno===x.e)));
+    body.push(H("Matriz entorno × distrito"));
+    body.push(tabla(cab("Entorno"), [...entRows, pie("Total")], widths, { totals: [entRows.length], num: numCols }));
+    const pobRows = [...POBS.map(p=>({ p, l: FILT.filter(r=>r.pobs.includes(p)) })), { p:"Sin población marcada", l: FILT.filter(r=>!r.pobs.length) }].filter(x=>x.l.length).map(x=>fila(x.p, x.l));
+    body.push(H("Población objetivo × distrito"));
+    body.push(tabla(cab("Población objetivo"), [...pobRows, pie("Total sin duplicar")], widths, { totals: [pobRows.length], num: numCols }));
+    const mun = {}; FILT.forEach(r=>{ const k = r.municipio || "Sin municipio"; (mun[k]=mun[k]||[]).push(r); });
+    body.push(H("Cobertura municipal"));
+    body.push(tabla(["Municipio", "Capacitaciones", "Sedes", "Total", "Mujeres", "Hombres", "% total"],
+      Object.entries(mun).map(([k,l])=>({ k, x: agg(l) })).sort((p,q)=>q.x.total-p.x.total).map(({k,x})=>[k, nf(x.n), nf(x.sedes), nf(x.total), nf(x.muj), nf(x.hom), pct(x.total,tot)+" %"]),
+      [3000, 1650, 1100, 1250, 1250, 1250, 1300], { num: [1,2,3,4,5,6] }));
+
+    // seguimiento
+    const incompletos = FILT.filter(r=>!r.topicos.length || !r.pobs.length || r.dist==="SD" || r.entorno==="Sin entorno" || !r.inicio || !r.nombre).length;
+    const pctTxt = k => `${pct(k,a.n)} % (${nf(k)} de ${nf(a.n)})`, suma = obs.find(o=>o.R.id==="suma").n;
+    const seg = [
+      ["Capacitaciones con lista de asistencia", pctTxt(conLista), "100 %", conLista===a.n, "Integrar la lista escaneada en los registros faltantes"],
+      ["Capacitaciones con carta descriptiva", pctTxt(cartas), "100 %", cartas===a.n, "Registrar la carta programática/descriptiva de cada capacitación"],
+      ["Capacitaciones con otra evidencia documental", pctTxt(FILT.filter(r=>r.otra).length), "Según aplique", null, "Adjuntar evidencia complementaria (fotografías, constancias)"],
+      ["Registros con total distinto a mujeres + hombres", nf(suma), "0", !suma, "Corregir el desglose por sexo"],
+      ["Registros con campos obligatorios vacíos", nf(incompletos), "0", !incompletos, "Completar tópico, población, distrito, entorno, fecha y nombre"],
+      ["Capacitaciones en estado «Completado»", pctTxt(comp), "100 % al cierre", comp===a.n, "Actualizar el estado al concluir cada capacitación"]
+    ];
+    body.push(H("Matriz de seguimiento de la captura"));
+    body.push(tabla(["Indicador", "Resultado", "Meta", "Semáforo", "Acción", "Responsable", "Plazo sugerido"],
+      seg.map(s=>[s[0], s[1], s[2], s[3]===null ? "Referencia" : s[3] ? "Cumple" : "Atender", s[4], "Responsable de captura de cada distrito; valida la Coordinación Estatal", s[3]===false ? "5 días hábiles" : "—"]),
+      [2000, 1500, 1050, 1150, 2000, 1900, 1200], { sem: 3 }));
+
+    const conObs = FILT.map(r=>({ r, o: REGLAS.filter(R2=>R2.f(r)).map(R2=>R2.t) })).filter(x=>x.o.length);
+    if(conObs.length){
+      body.push(H("Anexo. Registros con observaciones"));
+      body.push(tabla(["Fila", "Taller o capacitación", "Distrito", "Responsable", "Observaciones"], conObs.map(x=>[String(x.r.fila), x.r.nombre || "(sin nombre)", x.r.distNombre, x.r.responsable, x.o.join("; ")]), [700, 3700, 1800, 2200, 2400]));
+    }
+    body.push(P([R("Nota: la información proviene de las listas de asistencia de cada capacitación; la congruencia de cada registro es responsabilidad del área que captura. Los plazos son sugeridos para la atención de observaciones.", { size: 16, italic: true, color: MU })], { before: 200, after: 600 }));
+    const fw = W/3, firma = t => new TableCell({ width: { size: fw, type: WidthType.DXA }, borders: NB, margins: { left: 200, right: 200 }, children: [
+      P([R(t, { bold: true, color: G })], { align: AlignmentType.CENTER, after: 800 }),
+      new Paragraph({ alignment: AlignmentType.CENTER, border: { top: { style: BorderStyle.SINGLE, size: 6, color: MU, space: 4 } }, children: [R("Nombre, cargo y firma", { size: 16, color: MU })] }) ] });
+    body.push(new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: [fw, fw, fw], rows: [new TableRow({ cantSplit: true, children: ["Elaboró", "Revisó", "Vo. Bo."].map(firma) })] }));
+
+    const doc = new Document({
+      creator: "ÁGORA · SNSP Morelos", title: "Informe ejecutivo de capacitaciones 2026",
+      styles: { default: { document: { run: { font: FONT, size: 20, color: TX } } },
+        paragraphStyles: [{ id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 26, bold: true, color: G }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 0 } }] },
+      numbering: { config: [{ reference: "vin", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { run: { color: DO }, paragraph: { indent: { left: 440, hanging: 260 } } } }] }] },
+      sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1500, bottom: 1000, left: 720, right: 720, header: 400, footer: 400 } } }, headers: { default: header }, footers: { default: footer }, children: body }]
+    });
+    const blob = await Packer.toBlob(doc);
+    const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
+    link.download = `Informe_ejecutivo_capacitaciones_SNSP_${ahora.toISOString().slice(0,10)}.docx`;
+    document.body.appendChild(link); link.click(); link.remove();
+  }catch(e){
+    alert("No fue posible generar el Word: " + e.message);
   }finally{ btn.disabled = false; btn.textContent = txt; }
 }
 
@@ -1093,6 +1295,7 @@ let tq; $("#fTexto").addEventListener("input", ()=>{ clearTimeout(tq); tq = setT
 $("#btnLimpiar").onclick = () => { FILTROS.forEach(id=>$("#"+id).value=""); $("#fTexto").value=""; filtrar(); };
 $("#btnRecargar").onclick = cargar;
 $("#btnPdf").onclick = informePDF;
+$("#btnWord").onclick = informeWord;
 $("#btnCsv").onclick = csv;
 function vista(v){
   document.querySelectorAll(".tabb").forEach(b=>b.setAttribute("aria-selected", b.dataset.v===v));
